@@ -807,6 +807,197 @@ static void maybe_read_config(LPWSTR top_level_path)
 	fclose(f);
 }
 
+#ifdef GIT_WRAPPER_SELFTEST
+#include <shellapi.h>
+#include <shlwapi.h>
+
+static int selftest_count, selftest_failures;
+
+static void selftest_result(BOOL passed, LPCWSTR name)
+{
+	selftest_count++;
+	if (!passed) {
+		fwprintf(stderr, L"FAIL: %ls\n", name);
+		selftest_failures++;
+	}
+}
+
+static void selftest_command_line(LPCWSTR cmdline)
+{
+	LPWSTR *actual, *expected;
+	int actual_argc = 0, expected_argc = 0, i;
+	BOOL equal = TRUE;
+
+	actual = split_command_line(cmdline, &actual_argc);
+	expected = CommandLineToArgvW(cmdline, &expected_argc);
+	if (!actual || !expected) {
+		fwprintf(stderr, L"Parser failure: <%ls>\n", cmdline);
+		equal = FALSE;
+	} else if (actual_argc != expected_argc) {
+		fwprintf(stderr, L"argc: <%ls> (got %d, expected %d)\n",
+			 cmdline, actual_argc, expected_argc);
+		equal = FALSE;
+	}
+	for (i = 0; i < actual_argc && i < expected_argc; i++)
+		if (wcscmp(actual[i], expected[i])) {
+			fwprintf(stderr,
+				 L"argv[%d]: <%ls> (got <%ls>, want <%ls>)\n",
+				 i, cmdline, actual[i], expected[i]);
+			equal = FALSE;
+		}
+	selftest_result(equal, L"CommandLineToArgvW comparison");
+	if (actual)
+		LocalFree(actual);
+	if (expected)
+		LocalFree(expected);
+}
+
+static void selftest_command_lines(void)
+{
+	static const WCHAR *const cases[] = {
+		L"", L"program.exe", L"program.exe ", L"program.exe\targ",
+		L" ", L"\t", L"\targ", L" program.exe arg", L"\"",
+		L"\"C:\\Program Files\\program.exe\" arg",
+		L"\"program.exe\"arg", L"program.exe \"two words\"",
+		L"program.exe \"unclosed", L"program.exe \"\"",
+		L"program.exe a\"b\"c", L"program.exe \"a\"\"b\"",
+		L"program.exe \\\\\"quoted\"",
+		L"program.exe \"trailing\\\\\" next",
+		L"program.exe a\rb\nc"
+	};
+	WCHAR cmdline[128], many_args[32767];
+	size_t i, slashes, quotes, j;
+	int quoted;
+	WCHAR *p;
+
+	for (i = 0; i < sizeof(cases) / sizeof(*cases); i++)
+		selftest_command_line(cases[i]);
+
+	for (quoted = 0; quoted <= 1; quoted++)
+		for (slashes = 0; slashes <= 8; slashes++)
+			for (quotes = 1; quotes <= 8; quotes++) {
+				WCHAR *p = cmdline;
+
+				wcscpy(p, L"program.exe ");
+				p += wcslen(p);
+				if (quoted)
+					*p++ = L'"';
+				*p++ = L'a';
+				for (j = 0; j < slashes; j++)
+					*p++ = L'\\';
+				for (j = 0; j < quotes; j++)
+					*p++ = L'"';
+				*p++ = L'b';
+				if (quoted)
+					*p++ = L'"';
+				wcscpy(p, L" tail");
+				selftest_command_line(cmdline);
+			}
+
+	wcscpy(many_args, L"program.exe ");
+	p = many_args + wcslen(many_args);
+	while (p + 2 < many_args + sizeof(many_args) / sizeof(*many_args)) {
+		*p++ = L'a';
+		*p++ = L' ';
+	}
+	*p = L'\0';
+	selftest_command_line(many_args);
+
+	wcscpy(many_args, L"program.exe ");
+	p = many_args + wcslen(many_args);
+	while (p + 1 < many_args + sizeof(many_args) / sizeof(*many_args))
+		*p++ = L'a';
+	*p = L'\0';
+	selftest_command_line(many_args);
+}
+
+static void selftest_strings(void)
+{
+	static const UINT ids[] = { 0, 1, 2, 15, 16 };
+	WCHAR actual[4097], expected[4097], name[64];
+	size_t i, j;
+
+	for (i = 0; i < sizeof(ids) / sizeof(*ids); i++) {
+		int sizes[] = { 1, 2, 8, 4097, 0, 0 };
+		int full_len = LoadStringW(NULL, ids[i], expected, 4097);
+		size_t size_count = 4;
+
+		if (i < 2 && !full_len) {
+			selftest_result(FALSE, L"missing string resource");
+			continue;
+		}
+		if (full_len > 0) {
+			sizes[4] = full_len;
+			sizes[5] = full_len + 1;
+			size_count = 6;
+		}
+		for (j = 0; j < size_count; j++) {
+			int actual_len, expected_len;
+			UINT id = ids[i];
+			int size = sizes[j];
+			BOOL equal;
+
+			memset(actual, 0xa5, sizeof(actual));
+			memset(expected, 0xa5, sizeof(expected));
+			actual_len = load_string(id, actual, size);
+			expected_len = LoadStringW(NULL, id, expected, size);
+			swprintf(name, sizeof(name) / sizeof(*name),
+				 L"LoadStringW id %u size %d", id, size);
+			equal = actual_len == expected_len &&
+				!memcmp(actual, expected, sizeof(actual));
+			if (!equal)
+				fwprintf(stderr,
+					 L"%ls: got %d/%#x, expected %d/%#x\n",
+					 name, actual_len, actual[0],
+					 expected_len, expected[0]);
+			selftest_result(equal, name);
+		}
+	}
+}
+
+static void selftest_paths(void)
+{
+	static const WCHAR *const paths[] = {
+		L"", L"C:\\", L"C:\\file", L"C:\\dir\\file",
+		L"\\", L"\\file", L"\\dir\\file",
+		L"\\\\", L"\\\\server", L"\\\\server\\", L"\\\\server\\share",
+		L"\\\\server\\share\\", L"\\\\server\\share\\file",
+		L"\\\\server\\share\\dir\\file",
+		L"C:\\dir\\file\\"
+	};
+	WCHAR actual[MAX_PATH], expected[MAX_PATH], name[128];
+	size_t i;
+
+	for (i = 0; i < sizeof(paths) / sizeof(*paths); i++) {
+		BOOL actual_result, expected_result;
+
+		wcscpy(actual, paths[i]);
+		wcscpy(expected, paths[i]);
+		actual_result = remove_last_component(actual);
+		expected_result = PathRemoveFileSpecW(expected);
+		swprintf(name, sizeof(name) / sizeof(*name),
+			 L"PathRemoveFileSpecW <%ls>", paths[i]);
+		if (actual_result != expected_result ||
+		    wcscmp(actual, expected))
+			fwprintf(stderr,
+				 L"%ls: got %d <%ls>, expected %d <%ls>\n",
+				 name, actual_result, actual,
+				 expected_result, expected);
+		selftest_result(actual_result == expected_result &&
+				!wcscmp(actual, expected), name);
+	}
+}
+
+int main(void)
+{
+	selftest_command_lines();
+	selftest_strings();
+	selftest_paths();
+	printf("%d comparisons, %d failures\n",
+	       selftest_count, selftest_failures);
+	return selftest_failures != 0;
+}
+#else
 int main(void)
 {
 	int r = 1, wait = 1, prefix_args_len = -1, needs_env_setup = 1,
@@ -1068,3 +1259,4 @@ int wmain(int wargc, const wchar_t **wargv)
 {
 	return main();
 }
+#endif
