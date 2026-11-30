@@ -230,6 +230,15 @@ build() {
   esac
 }
 
+check() {
+  cd "$srcdir/git" &&
+  make -f ../mingw-w64-git.mak git-bash.res &&
+  $CC $CPPFLAGS $CFLAGS -DMSYSTEM=L\"$MSYSTEM\" -DGIT_WRAPPER_SELFTEST \
+    -Wno-unused-function ../git-wrapper.c git-bash.res \
+    $LDFLAGS -luser32 -lshell32 -lshlwapi -o ../git-wrapper-selftest.exe &&
+  ../git-wrapper-selftest.exe
+}
+
 package_git () {
   depends=("${MINGW_PACKAGE_PREFIX}-curl"
            "${MINGW_PACKAGE_PREFIX}-ca-certificates"
