@@ -988,11 +988,62 @@ static void selftest_paths(void)
 	}
 }
 
+static void selftest_imports(void)
+{
+	HMODULE module = LoadLibraryExW(L".\\git-wrapper.exe", NULL,
+					DONT_RESOLVE_DLL_REFERENCES);
+	IMAGE_DOS_HEADER *dos;
+	IMAGE_NT_HEADERS *nt;
+	IMAGE_IMPORT_DESCRIPTOR *import;
+	DWORD rva;
+	BOOL passed = TRUE, found_kernel32 = FALSE;
+
+	if (!module) {
+		fprintf(stderr, "Could not load git-wrapper.exe: %lu\n",
+			GetLastError());
+		selftest_result(FALSE, L"git-wrapper.exe imports");
+		return;
+	}
+
+	dos = (IMAGE_DOS_HEADER *)module;
+	nt = (IMAGE_NT_HEADERS *)((char *)module + dos->e_lfanew);
+	rva = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT]
+		.VirtualAddress;
+	if (!rva) {
+		fprintf(stderr, "git-wrapper.exe has no import table\n");
+		passed = FALSE;
+	} else {
+		import = (IMAGE_IMPORT_DESCRIPTOR *)((char *)module + rva);
+		for (; import->Name; import++) {
+			const char *name = (char *)module + import->Name;
+
+			if (!_stricmp(name, "kernel32.dll"))
+				found_kernel32 = TRUE;
+			else if (_stricmp(name, "msvcrt.dll") &&
+				 _stricmp(name, "ucrtbase.dll") &&
+				 _strnicmp(name, "api-ms-win-crt-",
+					   sizeof("api-ms-win-crt-") - 1)) {
+				fprintf(stderr, "Unexpected import: %s\n",
+					name);
+				passed = FALSE;
+			}
+		}
+	}
+	if (!found_kernel32) {
+		fprintf(stderr,
+			"git-wrapper.exe does not import kernel32.dll\n");
+		passed = FALSE;
+	}
+	FreeLibrary(module);
+	selftest_result(passed, L"git-wrapper.exe imports");
+}
+
 int main(void)
 {
 	selftest_command_lines();
 	selftest_strings();
 	selftest_paths();
+	selftest_imports();
 	printf("%d comparisons, %d failures\n",
 	       selftest_count, selftest_failures);
 	return selftest_failures != 0;
