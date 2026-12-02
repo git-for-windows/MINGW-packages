@@ -31,17 +31,23 @@ jobs:
 
   build:
     needs: determine-packages
-    runs-on: windows-latest
+    runs-on: ${{ matrix.sdk.runner }}
     if: needs.determine-packages.outputs.matrix != '[""]'
     strategy:
       fail-fast: false
       matrix:
         directory: ${{ fromJSON(needs.determine-packages.outputs.matrix) }}
+        sdk:
+          - runner: windows-latest
+            architecture: x86_64
+          - runner: windows-11-arm
+            architecture: aarch64
     steps:
       - uses: actions/checkout@v7
       - uses: git-for-windows/setup-git-for-windows-sdk@v2
         with:
           flavor: full
+          architecture: ${{ matrix.sdk.architecture }}
       - name: get GPG key(s)
         shell: bash
         run: |
@@ -69,7 +75,7 @@ jobs:
           echo "artifacts=$artifacts" >>$GITHUB_ENV
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.artifacts }}
+          name: ${{ env.artifacts }}-${{ matrix.sdk.architecture }}
           path: ${{ env.artifacts }}
       - name: ensure that the Git worktree is still clean
         shell: bash
