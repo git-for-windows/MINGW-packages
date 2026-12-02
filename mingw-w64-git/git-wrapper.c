@@ -12,6 +12,9 @@
 #include <stdio.h>
 #include <wchar.h>
 #include <stdbool.h>
+#ifdef __clang__
+#include <stdlib.h>
+#endif
 
 /* Let the system deal with it if the path is too long */
 #undef MAX_PATH
