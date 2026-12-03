@@ -40,6 +40,14 @@ environment variable in PowerShell before invoking bash:
     $env:GIT_CONFIG_PARAMETERS = "'core.autoCRLF=false'"
     bash -c "cd /path/to/package && updpkgsums"
 
+If Git is configured with `safe.bareRepository=explicit`,
+`updpkgsums` fails with "cannot use bare repository", because
+makepkg computes the checksum from the bare clone it creates in
+the package directory. Allow bare repositories for that command,
+in addition to the setting above:
+
+    $env:GIT_CONFIG_PARAMETERS += " 'safe.bareRepository=all'"
+
 ## Running tests without rebuilding
 
 After a successful build (even with `--nocheck`), the build directory
