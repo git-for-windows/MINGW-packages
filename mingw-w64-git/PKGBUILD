@@ -633,6 +633,12 @@ package_git-for-windows-addons () {
     depends+=("${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
               "${MINGW_PACKAGE_PREFIX}-gitk"
               "${MINGW_PACKAGE_PREFIX}-${_realname}-gui")
+
+    # Users have unfortunately taken a dependency on several additional
+    # tools and binaries that were historically included/required by the
+    # Git for Windows distribution.
+    # We include them here to be kind and keep existing workflows functional.
+    depends+=("unzip")
   fi
   pkgdesc="Git for Windows extra executables and wrappers (mingw-w64)"
   install=${MINGW_PACKAGE_PREFIX}-git-for-windows-addons.install
