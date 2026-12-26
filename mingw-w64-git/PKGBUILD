@@ -31,7 +31,7 @@ msys2_references=(
   "cpe: cpe:/a:git:git"
   "cpe: cpe:/a:git_project:git"
 )
-license=('GPL2')
+license=('spdx:GPL-2.0-only')
 
 options=()
 makedepends=(
