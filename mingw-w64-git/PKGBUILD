@@ -152,7 +152,7 @@ _DEFAULT_EDITOR="${_DEFAULT_EDITOR:-nano}"
 prepare() {
   local rust_version
 
-  cd git &&
+  cd git
 
   cat >config.mak <<-EOF
 	CC = $CC
@@ -169,7 +169,7 @@ prepare() {
      [[ -n "$rust_version" ]] &&
      printf '%s\n' 1.87.0 "$rust_version" | sort -VC
   then
-    echo 'DC_SHA1_RS = 1' >>config.mak || return
+    echo 'DC_SHA1_RS = 1' >>config.mak
   fi
 
   cp ../git-bash.adoc Documentation/
@@ -182,62 +182,60 @@ build() {
   unset GIT_VERSION
 
   # Make git-bash.exe first, to avoid triggering `* new link flags`
-  rm -f *.res &&
+  rm -f *.res
   make -f ../mingw-w64-git.mak git-wrapper.exe \
 	git-bash.exe git-cmd.exe compat-bash.exe \
 	cmd/git.exe cmd/gitk.exe cmd/git-gui.exe \
 	cmd/git-receive-pack.exe cmd/git-upload-pack.exe \
-	cmd/tig.exe edit-git-bash.exe &&
-  rm -f *.res &&
+	cmd/tig.exe edit-git-bash.exe
+  rm -f *.res
 
   # Also build git-credential-wincred.exe before the rest, so that those
   # LDFLAGS *really* do not cause `git.exe` to be re-linked after it was
   # stripped.
   export PATH="$MINGW_PREFIX/bin:$PATH"
-  make -C contrib/credential/wincred clean &&
-  make -C contrib/credential/wincred CFLAGS="$CFLAGS $COMPAT_CFLAGS" &&
+  make -C contrib/credential/wincred clean
+  make -C contrib/credential/wincred CFLAGS="$CFLAGS $COMPAT_CFLAGS"
 
-  targets= &&
-  case "${pkgname[@]}" in ''|*-git|*-git\ *) targets="$targets all";; esac &&
-  case "${pkgname[@]}" in ''|*html*) targets="$targets html";; esac &&
-  case "${pkgname[@]}" in ''|*man*) targets="$targets man";; esac &&
+  targets=
+  case "${pkgname[@]}" in ''|*-git|*-git\ *) targets="$targets all";; esac
+  case "${pkgname[@]}" in ''|*html*) targets="$targets html";; esac
+  case "${pkgname[@]}" in ''|*man*) targets="$targets man";; esac
 
-  make $targets &&
+  make $targets
 
   case "${pkgname[@]}" in *pdb*)
-    make -f ../mingw-w64-git.mak STRIP="$STRIP" STRIP_OPTS=$STRIP_OPTS strip-all &&
+    make -f ../mingw-w64-git.mak STRIP="$STRIP" STRIP_OPTS=$STRIP_OPTS strip-all
     if [[ "$MSYSTEM" == CLANG* ]]; then
       # Clang doesn't generate PDBs for the files below, because they're hard linked to git-remote-http.
       for i in git-remote-https.pdb git-remote-ftp.pdb git-remote-ftps.pdb
       do
-        ln git-remote-http.pdb $i ||
-        return 1
+        ln git-remote-http.pdb $i
       done
     fi
     ;;
-  esac &&
+  esac
   case " $targets " in
   *" all "*)
     if [[ -n "${SIGNTOOL:-}" && "${pkgname[*]}" != *-pdb* ]]
     then
       # Strip non-PDB executables before signing. PDB builds already ran
       # strip-all above, using cv2pdb-strip or llvm-strip --strip-debug.
-      make -f ../mingw-w64-git.mak strip-all &&
-      strip edit-git-bash.exe ||
-      return 1
-    fi &&
-    make -f ../mingw-w64-git.mak sign-executables &&
+      make -f ../mingw-w64-git.mak strip-all
+      strip edit-git-bash.exe
+    fi
+    make -f ../mingw-w64-git.mak sign-executables
     make -f ../mingw-w64-git.mak print-builtins | tr ' ' '\n' > builtins.txt
     ;;
   esac
 }
 
 check() {
-  cd git &&
-  make -f ../mingw-w64-git.mak git-bash.res &&
+  cd git
+  make -f ../mingw-w64-git.mak git-bash.res
   $CC $CPPFLAGS $CFLAGS -DMSYSTEM=L\"$MSYSTEM\" -DGIT_WRAPPER_SELFTEST \
     -Wno-unused-function ../git-wrapper.c git-bash.res \
-    $LDFLAGS -luser32 -lshell32 -lshlwapi -o ../git-wrapper-selftest.exe &&
+    $LDFLAGS -luser32 -lshell32 -lshlwapi -o ../git-wrapper-selftest.exe
   ../git-wrapper-selftest.exe
 }
 
@@ -384,9 +382,9 @@ package_git-subtree() {
 
   cd git
 
-  make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install || return
+  make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install
   if [[ i686 != "$CARCH" ]]; then
-    make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install-man &&
+    make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install-man
     make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install-html
   fi
 }
@@ -683,7 +681,7 @@ package_git-for-windows-addons() {
   # Opt in with WITH_MINGW64_GCM_WRAPPER=1 for pre-UCRT64 GCM paths.
   if [[ "$MSYSTEM" == UCRT64 && -n "$WITH_MINGW64_GCM_WRAPPER" ]]; then
     install -D -m755 git-wrapper.exe \
-      "$pkgdir/mingw64/bin/git-credential-manager.exe" || return
+      "$pkgdir/mingw64/bin/git-credential-manager.exe"
   fi
 
   # Install Git wrapper into /cmd/
@@ -698,7 +696,7 @@ package_git-for-windows-addons() {
   install -m755 cmd/git.exe $pkgdir/cmd/scalar.exe
 
   # Install builtins.txt
-  install -m644 builtins.txt $pkgdir$SHAREDIR || return
+  install -m644 builtins.txt $pkgdir$SHAREDIR
 
   if [[ i686 != "$CARCH" ]]; then
     # Install documentation
