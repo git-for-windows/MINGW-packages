@@ -2,21 +2,23 @@
 
 _realname=git
 pkgbase="mingw-w64-${_realname}"
-pkgname=("${MINGW_PACKAGE_PREFIX}-${_realname}"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-html"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-man"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-subtree"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
-	 "${MINGW_PACKAGE_PREFIX}-gitweb"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-svn"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-archimport"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-cvs"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-p4"
-	 "${MINGW_PACKAGE_PREFIX}-gitk"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-gui"
-	 "${MINGW_PACKAGE_PREFIX}-${_realname}-for-windows-addons")
+pkgname=(
+  "${MINGW_PACKAGE_PREFIX}-${_realname}"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-html"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-man"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-subtree"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
+  "${MINGW_PACKAGE_PREFIX}-gitweb"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-svn"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-archimport"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-cvs"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-p4"
+  "${MINGW_PACKAGE_PREFIX}-gitk"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-gui"
+  "${MINGW_PACKAGE_PREFIX}-${_realname}-for-windows-addons"
+)
 tag=2.56.1.windows.2
 pkgver=${tag/.windows./.}
 pkgrel=1
@@ -32,28 +34,37 @@ msys2_references=(
 license=('GPL2')
 
 options=()
-makedepends=('git' 'openssh' 'ca-certificates' 'xmlto' 'docbook-xsl' 'docbook-xsl-ns'
-	"${MINGW_PACKAGE_PREFIX}-cc"
-	"${MINGW_PACKAGE_PREFIX}-curl"
-	"${MINGW_PACKAGE_PREFIX}-expat>=2.0"
-	"${MINGW_PACKAGE_PREFIX}-pcre2"
-	"${MINGW_PACKAGE_PREFIX}-asciidoctor")
+makedepends=(
+  'git'
+  'openssh'
+  'ca-certificates'
+  'xmlto'
+  'docbook-xsl'
+  'docbook-xsl-ns'
+  "${MINGW_PACKAGE_PREFIX}-cc"
+  "${MINGW_PACKAGE_PREFIX}-curl"
+  "${MINGW_PACKAGE_PREFIX}-expat>=2.0"
+  "${MINGW_PACKAGE_PREFIX}-pcre2"
+  "${MINGW_PACKAGE_PREFIX}-asciidoctor"
+)
 
-source=("${_realname}"::"git+https://github.com/git-for-windows/git.git#tag=v$tag"
-	'git-for-windows.ico'
-	'start-ssh-agent.cmd'
-	'start-ssh-pageant.cmd'
-	'git-wrapper.c'
-	'git-bash.rc'
-	'git-bash.adoc'
-	'git-cmd.rc'
-	'git-wrapper.rc'
-	'gitk.rc'
-	'compat-bash.rc'
-	'tig.rc'
-	'mingw-w64-git.mak'
-	'cv2pdb-strip'
-	'edit-git-bash.c')
+source=(
+  "${_realname}"::"git+https://github.com/git-for-windows/git.git#tag=v$tag"
+  'git-for-windows.ico'
+  'start-ssh-agent.cmd'
+  'start-ssh-pageant.cmd'
+  'git-wrapper.c'
+  'git-bash.rc'
+  'git-bash.adoc'
+  'git-cmd.rc'
+  'git-wrapper.rc'
+  'gitk.rc'
+  'compat-bash.rc'
+  'tig.rc'
+  'mingw-w64-git.mak'
+  'cv2pdb-strip'
+  'edit-git-bash.c'
+)
 
 # Need to disable autoCRLF to ensure a stable checksum; `git archive` (which
 # is used by `calc_checksum_git()` in `/usr/share/makepkg/source/git.sh`) would
@@ -143,7 +154,7 @@ fi
 SHAREDIR=$MINGW_PREFIX/share/git
 _DEFAULT_EDITOR="${_DEFAULT_EDITOR:-nano}"
 
-prepare () {
+prepare() {
   local rust_version
 
   cd "$srcdir/git" &&
@@ -239,12 +250,14 @@ check() {
   ../git-wrapper-selftest.exe
 }
 
-package_git () {
-  depends=("${MINGW_PACKAGE_PREFIX}-curl"
-           "${MINGW_PACKAGE_PREFIX}-ca-certificates"
-           "${MINGW_PACKAGE_PREFIX}-expat>=2.0"
-           "${MINGW_PACKAGE_PREFIX}-pcre2"
-           "$_DEFAULT_EDITOR")
+package_git() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-curl"
+    "${MINGW_PACKAGE_PREFIX}-ca-certificates"
+    "${MINGW_PACKAGE_PREFIX}-expat>=2.0"
+    "${MINGW_PACKAGE_PREFIX}-pcre2"
+    "$_DEFAULT_EDITOR"
+  )
 
   cd "$srcdir"/git
 
@@ -291,7 +304,7 @@ package_git () {
   install contrib/completion/* "$pkgdir$SHAREDIR/completion/"
 }
 
-package_git-doc-html () {
+package_git-doc-html() {
   cd "$srcdir"/git
 
   make DESTDIR="$pkgdir" install-html
@@ -339,7 +352,7 @@ package_git-doc-html () {
   rm -f "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"git-gui.html
 }
 
-package_git-doc-man () {
+package_git-doc-man() {
   cd "$srcdir"/git
 
   make DESTDIR="$pkgdir" install-man
@@ -374,7 +387,7 @@ package_git-doc-man () {
   rm -f "$pkgdir/$MINGW_PREFIX/share/man/man1/git-gui.1"
 }
 
-package_git-subtree () {
+package_git-subtree() {
   depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}")
   pkgdesc="Subtree support for Git (mingw-w64)"
 
@@ -388,7 +401,7 @@ package_git-subtree () {
   fi
 }
 
-package_git-credential-wincred () {
+package_git-credential-wincred() {
   depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}")
   pkgdesc="Git credential helper for Windows Credential Manager (mingw-w64)"
 
@@ -398,12 +411,14 @@ package_git-credential-wincred () {
   make -C contrib/credential/wincred prefix="$pkgdir/$MINGW_PREFIX" install
 }
 
-package_git-perl () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "perl>=5.14.0"
-           "perl-error"
-           "perl-libwww"
-           "perl-termreadkey")
+package_git-perl() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "perl>=5.14.0"
+    "perl-error"
+    "perl-libwww"
+    "perl-termreadkey"
+  )
   pkgdesc="Perl module for Git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -412,12 +427,14 @@ package_git-perl () {
   make -j1 -f ../mingw-w64-git.mak DESTDIR="$pkgdir" install-perl-module
 }
 
-package_git-send-email () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
-           "perl-authen-sasl"
-           "perl-mime-tools"
-           "perl-net-smtp-ssl")
+package_git-send-email() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
+    "perl-authen-sasl"
+    "perl-mime-tools"
+    "perl-net-smtp-ssl"
+  )
   pkgdesc="Send patch emails with git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -433,9 +450,11 @@ package_git-send-email () {
   install -m644 Documentation/git-send-email.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_gitweb () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "perl")
+package_gitweb() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "perl"
+  )
   pkgdesc="Git web interface (mingw-w64)"
 
   cd "$srcdir"/git
@@ -454,10 +473,12 @@ package_gitweb () {
   install -m644 Documentation/gitweb.conf.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_git-svn () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
-           "subversion")
+package_git-svn() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
+    "subversion"
+  )
   pkgdesc="Subversion support for Git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -476,9 +497,11 @@ package_git-svn () {
   install -m644 Documentation/git-svn.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_git-archimport () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}")
+package_git-archimport() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
+  )
   pkgdesc="Import an Arch repository into Git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -494,10 +517,12 @@ package_git-archimport () {
   install -m644 Documentation/git-archimport.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_git-cvs () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
-           "perl-dbi")
+package_git-cvs() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-perl=${pkgver}"
+    "perl-dbi"
+  )
   pkgdesc="CVS support for Git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -528,10 +553,12 @@ package_git-cvs () {
   install -m644 Documentation/gitcvs-migration.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_gitk () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-tcl"
-           "${MINGW_PACKAGE_PREFIX}-tk")
+package_gitk() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-tcl"
+    "${MINGW_PACKAGE_PREFIX}-tk"
+  )
   pkgdesc="Git repository browser (mingw-w64)"
 
   cd "$srcdir"/git
@@ -546,10 +573,12 @@ package_gitk () {
   install -m644 Documentation/gitk.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_git-gui () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-tcl"
-           "${MINGW_PACKAGE_PREFIX}-tk")
+package_git-gui() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-tcl"
+    "${MINGW_PACKAGE_PREFIX}-tk"
+  )
   pkgdesc="Git GUI tool (mingw-w64)"
 
   cd "$srcdir"/git
@@ -564,9 +593,11 @@ package_git-gui () {
   install -m644 Documentation/git-gui.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-package_git-p4 () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
-           "${MINGW_PACKAGE_PREFIX}-python")
+package_git-p4() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+    "${MINGW_PACKAGE_PREFIX}-python"
+  )
   pkgdesc="Perforce support for Git (mingw-w64)"
 
   cd "$srcdir"/git
@@ -582,57 +613,63 @@ package_git-p4 () {
   install -m644 Documentation/git-p4.html "$pkgdir/$MINGW_PREFIX/share/doc/git-doc/"
 }
 
-echo 'bin_path () {
+echo 'bin_path() {
 	echo "$(cygpath -am / | sed "s/^\\([A-Z]\\):/\\/proc\\/cygdrive\\/\\1/")/bin"
 }
 
-copy_files () {
+copy_files() {
 	mkdir -p "$2" &&
 	cp "$1"/share/git/compat-bash.exe "$2"/bash.exe &&
 	cp "$1"/share/git/compat-bash.exe "$2"/sh.exe &&
 	cp /cmd/git.exe "$2"/
 }
 
-post_install () {
+post_install() {
 	# Install git, bash and sh redirectors into the bin/ directory
 	# This needs to use the absolute path because /bin/ is overlayed by
 	# /usr/bin/.
 	copy_files '"$MINGW_PREFIX"' "$(bin_path)"
 }
 
-post_upgrade () {
+post_upgrade() {
 	post_install
 }
 
-remove_files () {
+remove_files() {
 	rm "$1"/git.exe "$1"/bash.exe "$1"/sh.exe &&
 	{ test -n "$(ls -A "$1")" || rm -r "$1"; }
 }
 
-post_remove () {
+post_remove() {
 	remove_files "$(bin_path)"
 }
 ' >"${MINGW_PACKAGE_PREFIX}-git-for-windows-addons.install"
 
-package_git-for-windows-addons () {
-  depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
+package_git-for-windows-addons() {
+  depends=(
+    "${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}"
     "${MINGW_PACKAGE_PREFIX}-${_realname}-subtree"
-    "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred")
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred"
+  )
   if test i686 = "$CARCH"
   then
-    conflicts=("${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-svn"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-archimport"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-cvs"
-               "${MINGW_PACKAGE_PREFIX}-gitk"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-gui"
-               "${MINGW_PACKAGE_PREFIX}-gitweb"
-               "${MINGW_PACKAGE_PREFIX}-${_realname}-p4")
+    conflicts=(
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-svn"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-archimport"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-cvs"
+      "${MINGW_PACKAGE_PREFIX}-gitk"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-gui"
+      "${MINGW_PACKAGE_PREFIX}-gitweb"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-p4"
+    )
   else
-    depends+=("${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
-              "${MINGW_PACKAGE_PREFIX}-gitk"
-              "${MINGW_PACKAGE_PREFIX}-${_realname}-gui")
+    depends+=(
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
+      "${MINGW_PACKAGE_PREFIX}-gitk"
+      "${MINGW_PACKAGE_PREFIX}-${_realname}-gui"
+    )
 
     # Users have unfortunately taken a dependency on several additional
     # tools and binaries that were historically included/required by the
@@ -690,13 +727,13 @@ package_git-for-windows-addons () {
   fi
 }
 
-package_git-pdb () {
+package_git-pdb() {
   cd "$srcdir"/git
 
   make -f ../mingw-w64-git.mak DESTDIR="$pkgdir" install-pdbs
 }
 
-verify_authenticode_signatures () {
+verify_authenticode_signatures() {
   test -n "${SIGNTOOL:-}" || return 0
 
   (
