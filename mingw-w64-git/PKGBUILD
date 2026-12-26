@@ -1,11 +1,18 @@
 # Maintainer: Johannes Schindelin <johannes.schindelin@gmx.de>
 
+_enable_doc=${_enable_doc:-yes}
+if [[ "$CARCH" == i686 ]]; then
+  _enable_doc=no
+fi
+
 _realname=git
 pkgbase="mingw-w64-${_realname}"
 pkgname=(
   "${MINGW_PACKAGE_PREFIX}-${_realname}"
-  "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-html"
-  "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-man"
+  $([[ "$_enable_doc" == yes ]] && echo \
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-html" \
+    "${MINGW_PACKAGE_PREFIX}-${_realname}-doc-man" \
+  )
   "${MINGW_PACKAGE_PREFIX}-${_realname}-subtree"
   "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred"
   "${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
@@ -39,16 +46,17 @@ makedepends=(
   'perl'
   'openssh'
   'ca-certificates'
-  'xmlto'
-  'docbook-xsl'
-  'docbook-xsl-ns'
   "${MINGW_PACKAGE_PREFIX}-cc"
   "${MINGW_PACKAGE_PREFIX}-curl"
   "${MINGW_PACKAGE_PREFIX}-expat>=2.0"
   "${MINGW_PACKAGE_PREFIX}-pcre2"
-  "${MINGW_PACKAGE_PREFIX}-asciidoctor"
+  $([[ "$_enable_doc" == yes ]] && echo \
+    'xmlto' \
+    'docbook-xsl' \
+    'docbook-xsl-ns' \
+    "${MINGW_PACKAGE_PREFIX}-asciidoctor" \
+  )
 )
-
 source=(
   "${_realname}"::"git+https://github.com/git-for-windows/git.git#tag=v$tag"
   'git-for-windows.ico'
@@ -98,22 +106,12 @@ if [[ "$CARCH" == i686 ]]; then
   do
     case "${pkgname[_index]#${MINGW_PACKAGE_PREFIX}-}" in
     git-perl|git-send-email|git-svn|git-archimport|git-cvs|\
-    gitk|git-gui|gitweb|git-doc-html|git-doc-man|git-p4)
+    gitk|git-gui|gitweb|git-p4)
       unset "pkgname[$_index]"
       ;;
     esac
   done
   pkgname=("${pkgname[@]}")
-
-  for _index in "${!makedepends[@]}"
-  do
-    case "${makedepends[_index]#${MINGW_PACKAGE_PREFIX}-}" in
-    xmlto|docbook-xsl|docbook-xsl-ns|asciidoctor)
-      unset "makedepends[$_index]"
-      ;;
-    esac
-  done
-  makedepends=("${makedepends[@]}")
 
   # There is no i686 Rust we can use
   export NO_RUST=ThatsRight
@@ -172,7 +170,9 @@ prepare() {
     echo 'DC_SHA1_RS = 1' >>config.mak
   fi
 
-  cp ../git-bash.adoc Documentation/
+  if [[ "$_enable_doc" == yes ]]; then
+    cp ../git-bash.adoc Documentation/
+  fi
 }
 
 build() {
@@ -199,8 +199,9 @@ build() {
 
   targets=
   case "${pkgname[@]}" in ''|*-git|*-git\ *) targets="$targets all";; esac
-  case "${pkgname[@]}" in ''|*html*) targets="$targets html";; esac
-  case "${pkgname[@]}" in ''|*man*) targets="$targets man";; esac
+  if [[ "$_enable_doc" == yes ]]; then
+    targets+=" html man"
+  fi
 
   make $targets
 
@@ -271,7 +272,7 @@ package_git() {
   cd git
 
   make -j1 DESTDIR="${pkgdir}" install
-  if [[ "$CARCH" != i686 ]]; then
+  if [[ "$_enable_doc" == yes ]]; then
     make -j1 DESTDIR="${pkgdir}" install-html install-man
   fi
 
@@ -291,7 +292,7 @@ package_git() {
   _pick git-svn libexec/git-core/git-svn share/perl5/Git/SVN*
   _pick git-perl share/perl5
 
-  if [[ "$CARCH" != i686 ]]; then
+  if [[ "$_enable_doc" == yes ]]; then
     local component
     for component in gitk git-archimport git-gui git-p4 git-send-email git-svn; do
       _pick "$component" share/doc/git-doc/"$component".{adoc,html} share/man/man1/"$component.1"
@@ -320,7 +321,7 @@ package_git-subtree() {
   cd git
 
   make -C contrib/subtree prefix="${pkgdir}${MINGW_PREFIX}" install
-  if [[ i686 != "$CARCH" ]]; then
+  if [[ "$_enable_doc" == yes ]]; then
     make -C contrib/subtree prefix="${pkgdir}${MINGW_PREFIX}" install-man install-html
   fi
 }
@@ -500,7 +501,7 @@ package_git-for-windows-addons() {
   pkgdesc="Git for Windows extra executables and wrappers (mingw-w64)"
   install=${MINGW_PACKAGE_PREFIX}-git-for-windows-addons.install
 
-  if [[ "$CARCH" != i686 ]]; then
+  if [[ "$_enable_doc" == yes ]]; then
     _install
   fi
 
