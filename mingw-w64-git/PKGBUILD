@@ -36,6 +36,7 @@ license=('spdx:GPL-2.0-only')
 options=()
 makedepends=(
   'git'
+  'perl'
   'openssh'
   'ca-certificates'
   'xmlto'
