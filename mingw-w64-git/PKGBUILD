@@ -152,7 +152,7 @@ _DEFAULT_EDITOR="${_DEFAULT_EDITOR:-nano}"
 prepare() {
   local rust_version
 
-  cd "$srcdir/git" &&
+  cd git &&
 
   cat >config.mak <<-EOF
 	CC = $CC
@@ -176,7 +176,7 @@ prepare() {
 }
 
 build() {
-  cd "$srcdir/git"
+  cd git
 
   # Git wants to decide itself whether to use ANSI stdio emulation or not
   CPPFLAGS="$(echo "$CPPFLAGS" |
@@ -237,7 +237,7 @@ build() {
 }
 
 check() {
-  cd "$srcdir/git" &&
+  cd git &&
   make -f ../mingw-w64-git.mak git-bash.res &&
   $CC $CPPFLAGS $CFLAGS -DMSYSTEM=L\"$MSYSTEM\" -DGIT_WRAPPER_SELFTEST \
     -Wno-unused-function ../git-wrapper.c git-bash.res \
@@ -254,7 +254,7 @@ package_git() {
     "$_DEFAULT_EDITOR"
   )
 
-  cd "$srcdir"/git
+  cd git
 
   make -j1 DESTDIR="$pkgdir" install
 
@@ -300,7 +300,7 @@ package_git() {
 }
 
 package_git-doc-html() {
-  cd "$srcdir"/git
+  cd git
 
   make DESTDIR="$pkgdir" install-html
 
@@ -348,7 +348,7 @@ package_git-doc-html() {
 }
 
 package_git-doc-man() {
-  cd "$srcdir"/git
+  cd git
 
   make DESTDIR="$pkgdir" install-man
 
@@ -386,7 +386,7 @@ package_git-subtree() {
   depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}")
   pkgdesc="Subtree support for Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install || return
   if [[ i686 != "$CARCH" ]]; then
@@ -399,7 +399,7 @@ package_git-credential-wincred() {
   depends=("${MINGW_PACKAGE_PREFIX}-${_realname}=${pkgver}")
   pkgdesc="Git credential helper for Windows Credential Manager (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/libexec/git-core"
   make -C contrib/credential/wincred prefix="$pkgdir/$MINGW_PREFIX" install
@@ -415,7 +415,7 @@ package_git-perl() {
   )
   pkgdesc="Perl module for Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   # Install Git.pm and related Perl modules (excluding Git::SVN)
   make -j1 -f ../mingw-w64-git.mak DESTDIR="$pkgdir" install-perl-module
@@ -431,7 +431,7 @@ package_git-send-email() {
   )
   pkgdesc="Send patch emails with git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/libexec/git-core"
   install -m755 git-send-email "$pkgdir/$MINGW_PREFIX/libexec/git-core/"
@@ -451,7 +451,7 @@ package_gitweb() {
   )
   pkgdesc="Git web interface (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   make DESTDIR="$pkgdir" install-gitweb
 
@@ -475,7 +475,7 @@ package_git-svn() {
   )
   pkgdesc="Subversion support for Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/libexec/git-core"
   install -m755 git-svn "$pkgdir/$MINGW_PREFIX/libexec/git-core/"
@@ -498,7 +498,7 @@ package_git-archimport() {
   )
   pkgdesc="Import an Arch repository into Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/libexec/git-core"
   install -m755 git-archimport "$pkgdir/$MINGW_PREFIX/libexec/git-core/"
@@ -519,7 +519,7 @@ package_git-cvs() {
   )
   pkgdesc="CVS support for Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/bin"
   install -m755 git-cvsserver "$pkgdir/$MINGW_PREFIX/bin/"
@@ -555,7 +555,7 @@ package_gitk() {
   )
   pkgdesc="Git repository browser (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   make -C gitk-git prefix="$pkgdir/$MINGW_PREFIX" install
 
@@ -575,7 +575,7 @@ package_git-gui() {
   )
   pkgdesc="Git GUI tool (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   make -C git-gui DESTDIR="$pkgdir$MINGW_PREFIX" gitexecdir=/libexec/git-core install
 
@@ -594,7 +594,7 @@ package_git-p4() {
   )
   pkgdesc="Perforce support for Git (mingw-w64)"
 
-  cd "$srcdir"/git
+  cd git
 
   install -d -m755 "$pkgdir/$MINGW_PREFIX/libexec/git-core"
   install -m755 git-p4 "$pkgdir/$MINGW_PREFIX/libexec/git-core/"
@@ -673,7 +673,7 @@ package_git-for-windows-addons() {
   pkgdesc="Git for Windows extra executables and wrappers (mingw-w64)"
   install=${MINGW_PACKAGE_PREFIX}-git-for-windows-addons.install
 
-  cd "$srcdir"/git
+  cd git
 
   # Git Bash, Git CMD
   install -d -m755 $pkgdir$SHAREDIR
@@ -718,7 +718,7 @@ package_git-for-windows-addons() {
 }
 
 package_git-pdb() {
-  cd "$srcdir"/git
+  cd git
 
   make -f ../mingw-w64-git.mak DESTDIR="$pkgdir" install-pdbs
 }
