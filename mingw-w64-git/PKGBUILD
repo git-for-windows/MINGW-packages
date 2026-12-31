@@ -93,8 +93,7 @@ STRIP=
 STRIP_OPTS=
 LDFLAGS=
 
-if test i686 = "$CARCH"
-then
+if [[ "$CARCH" == i686 ]]; then
   for _index in "${!pkgname[@]}"
   do
     case "${pkgname[_index]#${MINGW_PACKAGE_PREFIX}-}" in
@@ -120,23 +119,19 @@ then
   export NO_RUST=ThatsRight
 fi
 
-if test -z "$NO_RUST"
-then
+if [[ -z "$NO_RUST" ]]; then
   makedepends+=("${MINGW_PACKAGE_PREFIX}-rust")
 fi
 
 # i686 builds do not produce PDBs, even when requested.
-if test -z "$WITH_PDBS" || test i686 = "$CARCH"
-then
-  if test -n "${SIGNTOOL:-}"
-  then
+if [[ -z "$WITH_PDBS" || "$CARCH" == i686 ]]; then
+  if [[ -n "${SIGNTOOL:-}" ]]; then
     # makepkg strips after build(), which would invalidate our signatures.
     options+=('!strip')
   else
     options+=('strip')
   fi
-elif [[ "$MSYSTEM" == CLANG* ]]
-then
+elif [[ "$MSYSTEM" == CLANG* ]]; then
   pkgname+=("${MINGW_PACKAGE_PREFIX}-${_realname}-pdb")
   options+=('debug' '!strip')
   COMPAT_CFLAGS="-gcodeview -fdebug-compilation-dir=."
@@ -168,10 +163,10 @@ prepare() {
 	DEFAULT_EDITOR = $_DEFAULT_EDITOR
 	EOF
 
-  if test -z "$NO_RUST" && test -f src/sha1dc_rs.rs &&
+  if [[ -z "$NO_RUST" && -f src/sha1dc_rs.rs ]] &&
      rust_version=$(rustc --version |
        sed -n 's/^rustc \([0-9][0-9.]*\) .*/\1/p') &&
-     test -n "$rust_version" &&
+     [[ -n "$rust_version" ]] &&
      printf '%s\n' 1.87.0 "$rust_version" | sort -VC
   then
     echo 'DC_SHA1_RS = 1' >>config.mak || return
@@ -227,7 +222,7 @@ build() {
   esac &&
   case " $targets " in
   *" all "*)
-    if test -n "${SIGNTOOL:-}" && [[ "${pkgname[*]}" != *-pdb* ]]
+    if [[ -n "${SIGNTOOL:-}" && "${pkgname[*]}" != *-pdb* ]]
     then
       # Strip non-PDB executables before signing. PDB builds already ran
       # strip-all above, using cv2pdb-strip or llvm-strip --strip-debug.
@@ -394,8 +389,7 @@ package_git-subtree() {
   cd "$srcdir"/git
 
   make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install || return
-  if test i686 != "$CARCH"
-  then
+  if [[ i686 != "$CARCH" ]]; then
     make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install-man &&
     make -C contrib/subtree prefix="$pkgdir/$MINGW_PREFIX" install-html
   fi
@@ -651,8 +645,7 @@ package_git-for-windows-addons() {
     "${MINGW_PACKAGE_PREFIX}-${_realname}-subtree"
     "${MINGW_PACKAGE_PREFIX}-${_realname}-credential-wincred"
   )
-  if test i686 = "$CARCH"
-  then
+  if [[ "$CARCH" == i686 ]]; then
     conflicts=(
       "${MINGW_PACKAGE_PREFIX}-${_realname}-perl"
       "${MINGW_PACKAGE_PREFIX}-${_realname}-send-email"
@@ -692,9 +685,7 @@ package_git-for-windows-addons() {
   install -m755 compat-bash.exe git-wrapper.exe $pkgdir$SHAREDIR
 
   # Opt in with WITH_MINGW64_GCM_WRAPPER=1 for pre-UCRT64 GCM paths.
-  if test UCRT64 = "$MSYSTEM" &&
-     test -n "$WITH_MINGW64_GCM_WRAPPER"
-  then
+  if [[ "$MSYSTEM" == UCRT64 && -n "$WITH_MINGW64_GCM_WRAPPER" ]]; then
     install -D -m755 git-wrapper.exe \
       "$pkgdir/mingw64/bin/git-credential-manager.exe" || return
   fi
@@ -707,14 +698,13 @@ package_git-for-windows-addons() {
 	$pkgdir/cmd
 
   # Scalar
-  test ! -x ./scalar.exe ||
+  [[ ! -x ./scalar.exe ]] ||
   install -m755 cmd/git.exe $pkgdir/cmd/scalar.exe
 
   # Install builtins.txt
   install -m644 builtins.txt $pkgdir$SHAREDIR || return
 
-  if test i686 != "$CARCH"
-  then
+  if [[ i686 != "$CARCH" ]]; then
     # Install documentation
     install -d -m755 "$pkgdir/$MINGW_PREFIX/share/man/man1"
     install -m644 Documentation/git-bash.1 \
@@ -734,7 +724,7 @@ package_git-pdb() {
 }
 
 verify_authenticode_signatures() {
-  test -n "${SIGNTOOL:-}" || return 0
+  [[ -n "${SIGNTOOL:-}" ]] || return 0
 
   (
     cd "$pkgdir" &&
