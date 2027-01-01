@@ -87,6 +87,11 @@ apply because the upstream context has changed. Rather than hand-
 editing hunks, create a standalone Git repository at `src/playground`
 inside the package directory and use it to rebase the patches:
 
+Before preparing a replacement for a closed upstream PR, check
+whether another PR already landed the update. If it did, base the
+follow-up on the current upstream branch and carry only the fixes
+that are still missing.
+
 1. Import the old upstream tarball with Git's
    `contrib/fast-import/import-tars.perl` (run via
    `<MSYS-root>\usr\bin\perl`; the script can be downloaded from
@@ -121,21 +126,24 @@ inside the package directory and use it to rebase the patches:
          git fast-import --force --quiet
 
    Then update the tag and branch ref (`git checkout <branch>`).
-6. `git format-patch --no-signature -o ../.. <base-tag>` to export
-   back to the PKGBUILD directory.
-7. Verify the round-trip: re-export `format-patch` from the
-   playground and `git diff -I'^@@'` against the originals. Only
-   commit OIDs, index lines, and `@@` offsets should differ.
+6. Export directly to the directory containing `PKGBUILD` with
+   `git format-patch --no-signature --numbered -o ../.. <base-tag>`
+   (adjust `-o` if the playground is not under `src/`). In each
+   `Subject:` header, replace the series total with a literal `N`
+   (for example, `[PATCH 3/N]`). Run `updpkgsums` from the package
+   directory after the patch filenames and contents are final.
+7. Verify the round-trip: re-export and normalize the patch subjects
+   as in step 6 before comparing with the originals. Only commit
+   OIDs, index lines, and `@@` offsets should differ.
 
 `patch -p1` supports fuzz matching that `git apply` does not. When
 `git am` or `git apply` fails on context lines, fall back to
 `patch -p1` and stage the result.
 
 Keep the playground around for the duration of the upgrade work. New
-fixes and patch adjustments are committed here, then re-exported with
-`git format-patch --no-signature -o ../.. <base-tag>`. Deleting and
-recreating it means re-importing tarballs, re-applying all patches,
-and re-resolving any conflicts from scratch.
+fixes and patch adjustments are committed here, then re-exported as in
+step 6. Deleting and recreating it means re-importing tarballs,
+re-applying all patches, and re-resolving any conflicts from scratch.
 
 When an existing patch needs updating (e.g. a patch that introduces
 MSYS-specific handling needs to cover a new platform variant), amend
